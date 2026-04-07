@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JW Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {margin:0;font-family:'Segoe UI',sans-serif;display:flex;background:#f5f6f8;}
+.sidebar {width:240px;background:#fff;height:100vh;border-right:1px solid #ddd;padding:20px;}
+.menu a {display:block;padding:10px;color:#333;border-radius:6px;margin-bottom:5px;cursor:pointer;text-decoration:none;}
+.menu a:hover {background:#f0f0f0;}
+.main {flex:1;padding:20px;}
+.page {display:none;}
+.active {display:block;}
+.box {background:white;padding:20px;border-radius:10px;margin-top:20px;}
+input, textarea, button {width:100%;padding:10px;margin-top:8px;border-radius:6px;border:1px solid #ccc;}
+button {background:#2d2d2d;color:white;cursor:pointer;}
+table {width:100%;border-collapse:collapse;margin-top:10px;}
+th, td {border:1px solid #ddd;padding:10px;text-align:center;}
+.output {background:#fafafa;padding:15px;border-radius:8px;margin-top:10px;}
+.small-btn {padding:5px 8px;font-size:12px;margin:2px;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>JW Assistant</h2>
+<div class="menu">
+<a onclick="showPage('home')">🏠 Home</a>
+<a onclick="showPage('schedule')">📅 Schedule</a>
+<a onclick="showPage('announcement')">📢 Announcement</a>
+</div>
+</div>
+
+<div class="main">
+
+<div id="home" class="page active">
+<h1>Dashboard</h1>
+<p>Welcome to JW Assistant system.</p>
+</div>
+
+<div id="schedule" class="page">
+<h1>Schedule Generator</h1>
+<div class="box">
+<input type="time" id="time">
+<input type="text" id="event" placeholder="Event">
+<input type="text" id="person" placeholder="Assigned Person">
+<button onclick="addSchedule()">Add</button>
+
+<table id="scheduleTable">
+<tr><th>Time</th><th>Event</th><th>Assigned</th><th>Action</th></tr>
+</table>
+<button onclick="clearSchedule()" style="margin-top:10px;background:#b00020;">Clear All</button>
+</div>
+</div>
+
+<div id="announcement" class="page">
+<h1>Announcement Generator</h1>
+<div class="box">
+<input type="text" id="title" placeholder="Title">
+<textarea id="message" placeholder="Message"></textarea>
+<input type="date" id="date">
+<button onclick="generateAnnouncement()">Generate</button>
+<button onclick="downloadAnnouncement()">Download</button>
+<div class="output" id="announcementOutput"></div>
+</div>
+</div>
+
+</div>
+
+<script>
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+}
+
+// LOAD DATA
+window.onload = function() {
+  let saved = JSON.parse(localStorage.getItem('scheduleData')) || [];
+  saved.forEach((item, index) => insertRow(item.time, item.event, item.person, index));
+
+  let ann = JSON.parse(localStorage.getItem('announcementData'));
+  if (ann) displayAnnouncement(ann);
+}
+
+function addSchedule() {
+  let time = document.getElementById('time').value;
+  let event = document.getElementById('event').value;
+  let person = document.getElementById('person').value;
+
+  if (!time || !event || !person) return alert('Fill all fields');
+
+  let data = JSON.parse(localStorage.getItem('scheduleData')) || [];
+  data.push({time, event, person});
+  localStorage.setItem('scheduleData', JSON.stringify(data));
+
+  insertRow(time, event, person, data.length - 1);
+}
+
+function insertRow(time, event, person, index) {
+  let table = document.getElementById('scheduleTable');
+  let row = table.insertRow();
+
+  row.insertCell(0).innerText = time;
+  row.insertCell(1).innerText = event;
+  row.insertCell(2).innerText = person;
+
+  let actionCell = row.insertCell(3);
+  actionCell.innerHTML = `<button class='small-btn' onclick='deleteRow(${index})'>❌</button>`;
+}
+
+function deleteRow(index) {
+  let data = JSON.parse(localStorage.getItem('scheduleData')) || [];
+  data.splice(index, 1);
+  localStorage.setItem('scheduleData', JSON.stringify(data));
+  location.reload();
+}
+
+function clearSchedule() {
+  if (confirm('Clear all schedule?')) {
+    localStorage.removeItem('scheduleData');
+    location.reload();
+  }
+}
+
+function generateAnnouncement() {
+  let title = document.getElementById('title').value;
+  let message = document.getElementById('message').value;
+  let date = document.getElementById('date').value;
+
+  if (!title || !message || !date) return alert('Fill all fields');
+
+  let announcement = {title, message, date};
+  localStorage.setItem('announcementData', JSON.stringify(announcement));
+  displayAnnouncement(announcement);
+}
+
+function displayAnnouncement(data) {
+  document.getElementById('announcementOutput').innerHTML = `
+    <h3>${data.title}</h3>
+    <p>${data.message}</p>
+    <small>${data.date}</small>
+  `;
+}
+
+function downloadAnnouncement() {
+  let content = document.getElementById('announcementOutput').innerText;
+  let blob = new Blob([content], { type: 'text/plain' });
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'announcement.txt';
+  a.click();
+}
+</script>
+
+</body>
+</html>
